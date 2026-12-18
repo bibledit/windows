@@ -43,6 +43,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 #include "mbedtls/error.h"
 #include "mbedtls/net_sockets.h"
 #include "mbedtls/ssl.h"
+#include "webserver/http.h"
 #pragma GCC diagnostic pop
 #ifdef HAVE_WINDOWS
 #pragma comment(lib, "bcrypt.lib")
@@ -177,11 +178,9 @@ void redirect_browser(Webserver_Request& webserver_request, const std::string& u
     // If the page contains the topbar suppressing query,
     // the same query will be appended to the URL of the redirected page.
     if (webserver_request.query.contains("topbar") or webserver_request.post_count("topbar"))
-    {
         location = filter_url_build_http_query(location, {{"topbar", "0"}});
-    }
 
-    webserver_request.header = "Location: " + location;
+    webserver_request.header = {http::Location, location};
     webserver_request.response_code = 302;
 }
 
@@ -968,7 +967,7 @@ std::string filter_url_http_post(const std::string& url, [[maybe_unused]] std::s
             curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &http_code);
             if (http_code != 200)
             {
-                error.append("Server response " + filter_url_http_response_code_text(static_cast<int>(http_code)));
+                error.append("Server response " + filter_url_http_response_code_text(static_cast<unsigned int>(http_code)));
             }
         }
         else
@@ -984,7 +983,7 @@ std::string filter_url_http_post(const std::string& url, [[maybe_unused]] std::s
 }
 
 
-std::string filter_url_http_response_code_text(int code)
+std::string filter_url_http_response_code_text(unsigned int code)
 {
     std::string text = std::to_string(code);
     text.append(" ");
@@ -1573,8 +1572,8 @@ std::string filter_url_http_request_mbed(std::string url, std::string& error,
     // Send the request.
     if (connection_healthy)
     {
-        std::string request = "GET";
-        if (!post.empty()) request = "POST";
+        std::string request = http::GET;
+        if (!post.empty()) request = http::POST;
         request.append(" ");
         request.append(url);
         request.append(" ");

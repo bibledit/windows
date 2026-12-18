@@ -20,9 +20,8 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 
 #define VERSION_MAJOR 5
 #define VERSION_MINOR 1
-#define VERSION_PATCH 061
-#define VERSION "5.1.061"
-#define HAVE_LIBMBEDTLS
+#define VERSION_PATCH 063
+#define VERSION "5.1.063"
 #define HAVE_MACH_MACH
 /* #undef HAVE_SWORD */
 /* #undef HAVE_GTEST */

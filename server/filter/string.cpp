@@ -17,6 +17,8 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 */
 
 
+#include <config.h>
+#include <cmath>
 // Suppress errors in Visual Studio 2019.
 // No longer needed since upgrading the UTF8 library?
 #pragma GCC diagnostic push
@@ -99,7 +101,8 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 #include <utf8/checked.h>
 #include <utf8/core.h>
 #include <webserver/request.h>
-
+#include <charconv>
+#include <string_view>
 
 
 
@@ -231,9 +234,11 @@ std::string convert_to_string (const float f, const int precision)
 }
 
 
-int convert_to_int (const std::string& s)
+int convert_to_int(const std::string_view s)
 {
-  return atoi (s.c_str());
+    int result{0};
+    std::from_chars(s.data(), s.data() + s.size(), result);
+    return result;
 }
 
 

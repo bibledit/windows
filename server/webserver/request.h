@@ -20,6 +20,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 #pragma once
 
 #include <map>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -67,12 +68,12 @@ public:
     [[nodiscard]] std::string post_get(const std::string& key) const;
     // Header as received from the browser.
     std::string if_none_match{};
-    // Extra header to be sent back to the browser.
-    std::string header{};
+    // Extra header to be sent to the browser.
+    std::optional<std::pair<std::string,std::string>> header{};
     // Body to be sent back to the browser.
     std::string reply{};
     // Response code to be sent to the browser.
-    int response_code{200};
+    unsigned response_code{200};
     // The requested file's size for browser caching.
     std::string etag{};
     // The content type of the response.
