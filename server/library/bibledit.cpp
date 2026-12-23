@@ -26,7 +26,6 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 #include <iostream>
 #include <string>
 #include <vector>
-#include <config.h>
 #include <config/logic.h>
 #include <filter/passage.h>
 #include <sqlite/sqlite3.h>
@@ -56,6 +55,10 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 #include "tasks/logic.h"
 #include <session/logic.h>
 #include <database/config/user.h>
+#if HAVE_WINDOWS
+#include <windows.h>
+#include <fcntl.h>
+#endif
 
 
 static bool bibledit_started{false};

@@ -21,7 +21,9 @@
 #include <config.h>
 #include <fstream>
 #include <stdlib.h>
+#if !HAVE_WINDOWS
 #include <unistd.h>
+#endif
 #include <utility>
 #include <classes/merge.h>
 #include <filter/merge.h>

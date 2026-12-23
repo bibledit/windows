@@ -268,7 +268,6 @@
     <ClCompile Include="database\privileges.cpp" />
     <ClCompile Include="database\sample.cpp" />
     <ClCompile Include="database\sblgnt.cpp" />
-    <ClCompile Include="database\sprint.cpp" />
     <ClCompile Include="database\sqlite.cpp" />
     <ClCompile Include="database\state.cpp" />
     <ClCompile Include="database\statistics.cpp" />

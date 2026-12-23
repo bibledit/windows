@@ -222,9 +222,6 @@
     <ClCompile Include="database\sblgnt.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="database\sprint.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
     <ClCompile Include="database\sqlite.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
