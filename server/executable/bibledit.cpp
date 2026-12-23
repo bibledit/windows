@@ -17,23 +17,38 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 */
 
 
+#include <config.h>
+#include <config/logic.h>
+#include <fcntl.h>
+#include <stdlib.h>
+#include <string.h>
 #include <library/bibledit.h>
-#include <config/libraries.h>
 #include <filter/url.h>
 #include <filter/string.h>
 #include <filter/shell.h>
-#ifdef HAVE_LIBPROC
+#if HAVE_LIBPROC
 #include <libproc.h>
 #endif
-#ifdef HAVE_EXECINFO
+#if HAVE_EXECINFO
 #include <execinfo.h>
 #endif
 #include <csignal>
 #include <database/logs.h>
-#ifdef HAVE_WINDOWS
+#if HAVE_WINDOWS
 #include <windows.h>
 #endif
 #include <config/globals.h>
+#if HAVE_WINDOWS
+#include <ws2tcpip.h>
+#else
+#include <sys/param.h>
+#include <sys/socket.h>
+#include <unistd.h>
+#endif
+#include <iostream>
+#include <string>
+#include <vector>
+
 
 // Fix for architecture hurd-i386 that does not define MAXPATHLEN.
 #ifndef MAXPATHLEN
@@ -54,7 +69,7 @@ static std::string backtrace_path()
 }
 
 
-#ifdef HAVE_EXECINFO
+#if HAVE_EXECINFO
 // https://stackoverflow.com/questions/77005/how-to-generate-a-stacktrace-when-my-gcc-c-app-crashes
 // To add linker flag -rdynamic is essential.
 [[ noreturn ]]
@@ -77,7 +92,7 @@ static void sigsegv_handler([[maybe_unused]] int sig)
 #endif
 
 
-#ifdef HAVE_WINDOWS
+#if HAVE_WINDOWS
 void my_invalid_parameter_handler(const wchar_t* expression, const wchar_t* function, const wchar_t* file,
                                   unsigned int line, uintptr_t pReserved)
 {
@@ -100,13 +115,13 @@ int main()
     std::signal(SIGINT, sigint_handler);
 
 
-#ifdef HAVE_EXECINFO
+#if HAVE_EXECINFO
     // Handler for logging segmentation fault.
     signal(SIGSEGV, sigsegv_handler);
 #endif
 
 
-#ifdef HAVE_WINDOWS
+#if HAVE_WINDOWS
     // Set our own invalid parameter handler for on Windows.
     _set_invalid_parameter_handler(my_invalid_parameter_handler);
     // Disable the message box for assertions on Windows.
@@ -116,7 +131,7 @@ int main()
 
     // Get the executable path and derive the document root from it.
     std::string webroot{};
-#ifndef HAVE_WINDOWS
+#if !HAVE_WINDOWS
     {
         // The following works on Linux but not on macOS:
         auto linkname = static_cast<char*>(malloc(256));
@@ -126,7 +141,7 @@ int main()
         free(linkname);
     }
 #endif
-#ifdef HAVE_LIBPROC
+#if HAVE_LIBPROC
     {
         // The following works on Linux and on macOS:
         pid_t pid = getpid();
@@ -138,7 +153,7 @@ int main()
         }
     }
 #endif
-#ifdef HAVE_WINDOWS
+#if HAVE_WINDOWS
     {
         // Getting the web root on Windows.
         // The following gets the path to the server.exe.
@@ -154,7 +169,7 @@ int main()
         webroot = chars;
     }
 #endif
-#ifdef HAVE_CLOUD
+#if HAVE_CLOUD
     // The following is for the Cloud configuration only:
     {
         // Get home folder and working directory.
@@ -215,7 +230,7 @@ int main()
 
 
     // In Cloud configuration, check the existence of all command line tools that may be needed.
-#ifdef HAVE_CLOUD
+#if HAVE_CLOUD
     filter::shell::check_existence_executables();
 #endif
 

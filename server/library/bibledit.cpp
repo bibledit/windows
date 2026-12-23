@@ -45,7 +45,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 #include <database/books.h>
 #include <setup/logic.h>
 #include <library/locks.h>
-#ifdef HAVE_CLOUD
+#if HAVE_CLOUD
 #include <curl/curl.h>
 #endif
 #include <sendreceive/logic.h>
@@ -79,7 +79,7 @@ const char* bibledit_get_network_port()
     if (!config_globals_negotiated_port_number.empty()) return config_globals_negotiated_port_number.c_str();
 
     // On a client device, negotiate a local port number.
-#ifndef HAVE_CLOUD
+#if !HAVE_CLOUD
     std::vector<int> ports = {9876, 9987, 9998};
     for (auto port : ports)
     {
@@ -108,7 +108,7 @@ void bibledit_initialize_library(const char* package, const char* webroot)
     // Must initialize libcurl before any threads are started.
     // Only on the Cloud because it uses libcurl.
     // The client does not use it.
-#ifdef HAVE_CLOUD
+#if HAVE_CLOUD
     curl_global_init(CURL_GLOBAL_ALL);
 #endif
 
@@ -124,7 +124,7 @@ void bibledit_initialize_library(const char* package, const char* webroot)
     sqlite3_config(SQLITE_CONFIG_SERIALIZED);
 
     // Binary file mode on Windows.
-#ifdef HAVE_WINDOWS
+#if HAVE_WINDOWS
     _set_fmode(_O_BINARY);
 #endif
 
@@ -135,15 +135,15 @@ void bibledit_initialize_library(const char* package, const char* webroot)
     std::thread ssl_tls = std::thread(filter_url_ssl_tls_initialize);
     ssl_tls.detach();
 
-#ifdef HAVE_CLOUD
+#if HAVE_CLOUD
     // Cloud initializes OpenLDAP server access settings (after webroot has been set).
     ldap_logic_initialize();
 #endif
 
-#ifndef HAVE_CLOUD
+#if !HAVE_CLOUD
     // Set local timezone offset in the library on Windows.
     int hours{0};
-#ifdef HAVE_WINDOWS
+#if HAVE_WINDOWS
     TIME_ZONE_INFORMATION tzi;
     [[maybe_unused]] auto dwRet = GetTimeZoneInformation(&tzi);
     hours = 0 - (tzi.Bias / 60);
@@ -203,7 +203,7 @@ void bibledit_start_library()
     bibledit_started = true;
 
     // Setup server behaviour.
-#ifndef HAVE_CLOUD
+#if !HAVE_CLOUD
     config_globals_client_prepared = true;
 #else
     config_globals_client_prepared = false;
@@ -213,14 +213,14 @@ void bibledit_start_library()
         config_globals_open_installation = true;
     }
 
-#ifdef HAVE_CLOUD
+#if HAVE_CLOUD
     // Indicate that the Cloud has started just now.
     database::config::general::set_just_started(true);
 #endif
 
     // Ignore SIGPIPE signal on Linux: When the browser cancels the request, it won't kill Bibledit.
     // On Windows, this is not needed.
-#ifndef HAVE_WINDOWS
+#if !HAVE_WINDOWS
     signal(SIGPIPE, SIG_IGN);
 #endif
 
@@ -338,8 +338,8 @@ void bibledit_stop_library()
     // Clear running flag.
     config_globals_webserver_running = false;
 
-#ifndef HAVE_ANDROID
-#ifndef HAVE_IOS
+#if !HAVE_ANDROID
+#if !HAVE_IOS
     // Schedule a timer to exit(0) the program in case the network stack fails to exit the servers.
     // This should not be done on devices like Android and iOS
     // because then the app would quit when the user moves the app to the background,

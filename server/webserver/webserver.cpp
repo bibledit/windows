@@ -25,10 +25,10 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 #include <webserver/http.h>
 #include <webserver/request.h>
 #include <webserver/webserver.h>
-#ifdef HAVE_WINDOWS
+#if HAVE_WINDOWS
 #include <io.h>
 #endif
-#ifdef HAVE_CLOUD
+#if HAVE_CLOUD
 #include <microhttpd.h>
 #include <openssl/pem.h>
 #include <openssl/x509.h>
@@ -46,7 +46,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 #include <memory>
 #include <fcntl.h>
 #include <sys/stat.h>
-#ifndef HAVE_WINDOWS
+#if !HAVE_WINDOWS
 #include <unistd.h>
 #endif
 #include <chrono>
@@ -67,7 +67,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 #include <config/logic.h>
 
 
-#ifdef HAVE_CLOUD
+#if HAVE_CLOUD
 static MHD_Daemon* micro_httpd{nullptr};
 #endif
 
@@ -230,7 +230,7 @@ static void webserver_process_request (const int conn_fd, const std::string clie
                     if (!request.stream_file.empty())
                     {
                         const int file_fd =
-#ifdef HAVE_WINDOWS
+#if HAVE_WINDOWS
                             _open
 #else
                             open
@@ -241,7 +241,7 @@ static void webserver_process_request (const int conn_fd, const std::string clie
                         do
                         {
                             byte_count = static_cast<int>(
-#ifdef HAVE_WINDOWS
+#if HAVE_WINDOWS
                                 _read
 #else
                                 read
@@ -254,7 +254,7 @@ static void webserver_process_request (const int conn_fd, const std::string clie
                             }
                         }
                         while (byte_count > 0);
-#ifdef HAVE_WINDOWS
+#if HAVE_WINDOWS
                         _close
 #else
                         close
@@ -283,7 +283,7 @@ static void webserver_process_request (const int conn_fd, const std::string clie
     }
 
     // Done: Close.
-#ifdef HAVE_WINDOWS
+#if HAVE_WINDOWS
     shutdown(conn_fd, SD_BOTH);
     closesocket(conn_fd);
 #else
@@ -293,7 +293,7 @@ static void webserver_process_request (const int conn_fd, const std::string clie
 }
 
 
-#ifndef HAVE_WINDOWS
+#if !HAVE_WINDOWS
 // This http server uses BSD sockets.
 void plain_web_server()
 {
@@ -302,11 +302,11 @@ void plain_web_server()
     // Create a listening socket.
     // This represents an endpoint.
     // This prepares to accept incoming connections on.
-#ifndef HAVE_CLOUD
+#if !HAVE_CLOUD
     // A client listens on IPv4, see also below.
     const int listen_fd = socket(AF_INET, SOCK_STREAM, 0);
 #endif
-#ifdef HAVE_CLOUD
+#if HAVE_CLOUD
     // The Cloud listens on address family AF_INET6 for both IPv4 and IPv6.
     const int listen_fd = socket(AF_INET6, SOCK_STREAM, 0);
 #endif
@@ -333,7 +333,7 @@ void plain_web_server()
     }
 
     // The listening socket will be an endpoint for all requests to a port on this host.
-#ifndef HAVE_CLOUD
+#if !HAVE_CLOUD
     // When configured as a client, it listens on the IPv4 loopback device.
     // It has been seen on Ubuntu 16.04 that a Bibledit Client would not listen on a IPv6 loopback device.
     sockaddr_in server_addr{};
@@ -341,7 +341,7 @@ void plain_web_server()
     server_addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
     server_addr.sin_port = htons(static_cast<decltype(server_addr.sin_port)>(filter::string::convert_to_int (config::logic::http_network_port())));
 #endif
-#ifdef HAVE_CLOUD
+#if HAVE_CLOUD
     // When configured as a server it listens on any IPv6 address.
     sockaddr_in6 server_addr = {};
     server_addr.sin6_flowinfo = 0;
@@ -386,6 +386,8 @@ void plain_web_server()
             tv.tv_sec = 60;
             tv.tv_usec = 0;
             setsockopt(conn_fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
+            tv.tv_sec = 120;
+            setsockopt(conn_fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
 
             // The client's remote IPv6 address in hexadecimal digits separated by colons.
             // IPv4 addresses are mapped to IPv6 addresses.
@@ -415,7 +417,7 @@ void plain_web_server()
 #endif
 
 
-#ifdef HAVE_WINDOWS
+#if HAVE_WINDOWS
 bool server_accepting_flag {false};
 std::mutex server_accepting_mutex;
 
@@ -438,8 +440,9 @@ void http_server_acceptor_processor(SOCKET listen_socket)
     if (client_socket != INVALID_SOCKET)
     {
         // Set timeout on receive, in milliseconds.
-        const char* tv = "600000";
-        setsockopt(client_socket, SOL_SOCKET, SO_RCVTIMEO, tv, sizeof (tv));
+        const DWORD timeout_ms = 60000; // 1 minute
+        setsockopt(client_socket, SOL_SOCKET, SO_RCVTIMEO, reinterpret_cast<const char*>(&timeout_ms), sizeof(timeout_ms));
+        setsockopt(client_socket, SOL_SOCKET, SO_SNDTIMEO, reinterpret_cast<const char*>(&timeout_ms), sizeof(timeout_ms));
 
         // The client's remote IPv4 address in dotted notation.
         std::string clientaddress;
@@ -457,7 +460,7 @@ void http_server_acceptor_processor(SOCKET listen_socket)
 #endif
 
 
-#ifdef HAVE_WINDOWS
+#if HAVE_WINDOWS
 // This http server uses Windows sockets.
 void plain_web_server()
 {
@@ -547,7 +550,7 @@ void plain_web_server()
 #endif
 
 
-#ifdef HAVE_CLOUD
+#if HAVE_CLOUD
 
 
 static bool validate_tls_certificates(const std::string& key, const std::string& certificate)
@@ -818,7 +821,7 @@ static void request_completed(
 
 void start_secure_web_server()
 {
-#ifdef HAVE_CLOUD
+#if HAVE_CLOUD
 
     // Daemon might already run...
     if (micro_httpd)
@@ -916,7 +919,7 @@ void start_secure_web_server()
 
 void stop_secure_web_server()
 {
-#ifdef HAVE_CLOUD
+#if HAVE_CLOUD
     if (not micro_httpd) // Daemon might not run.
         return;
     MHD_stop_daemon(micro_httpd); // Stop it and wait till done.
@@ -933,19 +936,21 @@ static std::vector<std::thread> thread_pool;
 //   The underlying std::deque is unlikely to give severe heap fragmentation
 //   because it allocates a block on the heap for many elements at once,
 //   dozens or hundreds per chunk.
-static std::queue<std::function<void()>> tasks;
+static std::queue<std::function<void()>> tasks_queue;
 
 // Mutex to synchronize access to shared data.
-static std::mutex mutex;
+static std::mutex tasks_mutex;
 
 // Condition variable to signal changes in the state of the tasks queue.
-static std::condition_variable cv;
+static std::condition_variable tasks_cv;
 
 // Flag to indicate whether the thread pool should run.
 static std::atomic run_pool {false};
 
 void start_thread_pool(const std::size_t num_threads)
 {
+    database::logs::log("Start thread pool: Web request tasks queue size is ", tasks_queue.size()); // Todo
+
     // Guard against double starting.
     if (run_pool)
         return;
@@ -960,12 +965,12 @@ void start_thread_pool(const std::size_t num_threads)
                 // before executing the task so that other threads can perform enqueue tasks.
                 {
                     // Locking the queue so that data can be shared safely.
-                    std::unique_lock lock(mutex);
+                    std::unique_lock lock(tasks_mutex);
 
                     // Waiting until there is a task to execute or the pool is stopped.
                     // While in .wait it unlocks the mutex on the queue.
-                    cv.wait(lock, [] {
-                        return not tasks.empty() or not run_pool;
+                    tasks_cv.wait(lock, [] {
+                        return not tasks_queue.empty() or not run_pool;
                     });
 
                     // Exit the thread in case the pool is stopped, disregarding pending http requests.
@@ -973,8 +978,8 @@ void start_thread_pool(const std::size_t num_threads)
                         return;
 
                     // Get the next task from the queue.
-                    task = std::move(tasks.front());
-                    tasks.pop();
+                    task = std::move(tasks_queue.front());
+                    tasks_queue.pop();
                 }
 
                 // Run the task in this thread.
@@ -987,15 +992,20 @@ void start_thread_pool(const std::size_t num_threads)
 
 void stop_thread_pool()
 {
+    database::logs::log("Stop thread pool: Web request tasks queue size is ", tasks_queue.size()); // Todo
+
     // Guard against double stopping.
     if (not run_pool)
         return;
 
     // Indicate stop.
-    run_pool = false;
+    {
+        std::lock_guard lock(tasks_mutex);
+        run_pool = false;
+    }
 
     // Notify all threads
-    cv.notify_all();
+    tasks_cv.notify_all();
 
     // Join all worker threads, if possible, to ensure they have completed their tasks.
     std::ranges::for_each(thread_pool, [](std::thread &t)
@@ -1005,18 +1015,21 @@ void stop_thread_pool()
     });
     // Clear them so they are no longer available on a possible subsequent shutdown.
     thread_pool.clear();
+    // Clear remaining tasks. // Todo
+    // while (not tasks_queue.empty())
+    //     tasks_queue.pop();
 }
 
 
 void enqueue_task(std::function<void()> task)
 {
-    bool large_queue {false};
+    bool large_queue;
     {
-        std::unique_lock lock(mutex);
-        tasks.emplace(std::move(task));
-        large_queue = tasks.size() > 50;
+        std::unique_lock lock(tasks_mutex);
+        tasks_queue.emplace(std::move(task));
+        large_queue = tasks_queue.size() > 50;
     }
-    cv.notify_one();
+    tasks_cv.notify_one();
     // If the queue gets too large, it waits shortly.
     // That should reduce the request rate.
     if (large_queue)
